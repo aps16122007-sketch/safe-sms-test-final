@@ -1,4 +1,3 @@
-
 package com.example.safesmstest;
 
 import android.content.Context;
@@ -28,8 +27,9 @@ public class PendingSmsWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        String token = BuildConfig.TELEGRAM_BOT_TOKEN;
-        String chatId = BuildConfig.TELEGRAM_CHAT_ID;
+
+        String token = TelegramConfig.BOT_TOKEN;
+        String chatId = TelegramConfig.CHAT_ID;
 
         if (token.isEmpty() || chatId.isEmpty()) {
             return Result.failure();
@@ -45,18 +45,22 @@ public class PendingSmsWorker extends Worker {
             }
 
             for (SmsEntity sms : queue) {
-                String text =
+
+                String message =
                         "━━━━━━━━━━━━━━━━━━━━\n" +
                         "<b>Incoming SMS Received</b>\n" +
                         "━━━━━━━━━━━━━━━━━━━━\n\n" +
-                        "📱 <b>Device:</b> " + safe(Build.MANUFACTURER) +
-                        " " + safe(Build.MODEL) + "\n\n" +
-                        "📞 <b>From:</b> " + html(sms.getPhoneNumber()) +
-                        "\n\n💬 <b>Message:</b>\n" +
+                        "📱 <b>Device:</b> " +
+                        html(Build.MANUFACTURER + " " + Build.MODEL) +
+                        "\n\n" +
+                        "📞 <b>From:</b> " +
+                        html(sms.getPhoneNumber()) +
+                        "\n\n" +
+                        "💬 <b>Message:</b>\n" +
                         html(sms.getMessage()) +
                         "\n\n━━━━━━━━━━━━━━━━━━━━";
 
-                if (!send(token, chatId, text)) {
+                if (!send(token, chatId, message)) {
                     return Result.retry();
                 }
 
@@ -67,58 +71,75 @@ public class PendingSmsWorker extends Worker {
             return Result.success();
 
         } catch (Exception e) {
-            android.util.Log.e("PendingSmsWorker",
-                    "SMS delivery failed", e);
+            android.util.Log.e(
+                    "PendingSmsWorker",
+                    "SMS delivery failed",
+                    e
+            );
             return Result.retry();
         }
     }
 
-    private String safe(String s) {
-        return s == null ? "" : s;
-    }
+    private String html(String value) {
+        if (value == null) return "";
 
-    private String html(String s) {
-        return safe(s).replace("&", "&amp;")
+        return value.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;");
     }
 
-    private boolean send(String token, String chatId, String text) {
+    private boolean send(
+            String token,
+            String chatId,
+            String message) {
+
         HttpURLConnection connection = null;
 
         try {
             URL url = new URL(
                     "https://api.telegram.org/bot" +
-                    token + "/sendMessage");
+                    token + "/sendMessage"
+            );
 
-            connection = (HttpURLConnection) url.openConnection();
+            connection =
+                    (HttpURLConnection) url.openConnection();
+
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(15000);
+
             connection.setRequestProperty(
                     "Content-Type",
-                    "application/x-www-form-urlencoded; charset=UTF-8");
+                    "application/x-www-form-urlencoded; charset=UTF-8"
+            );
 
-            String data = "chat_id=" +
+            String data =
+                    "chat_id=" +
                     URLEncoder.encode(chatId, "UTF-8") +
                     "&parse_mode=HTML&text=" +
-                    URLEncoder.encode(text, "UTF-8");
+                    URLEncoder.encode(message, "UTF-8");
 
             try (OutputStream out = connection.getOutputStream()) {
                 out.write(data.getBytes(StandardCharsets.UTF_8));
             }
 
             int code = connection.getResponseCode();
-            InputStream stream = code >= 200 && code < 400
+
+            InputStream stream =
+                    code >= 200 && code < 400
                     ? connection.getInputStream()
                     : connection.getErrorStream();
 
             StringBuilder response = new StringBuilder();
+
             if (stream != null) {
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(stream))) {
+                try (BufferedReader reader =
+                             new BufferedReader(
+                                     new InputStreamReader(stream))) {
+
                     String line;
+
                     while ((line = reader.readLine()) != null) {
                         response.append(line);
                     }
@@ -131,11 +152,17 @@ public class PendingSmsWorker extends Worker {
                     .optBoolean("ok", false);
 
         } catch (Exception e) {
-            android.util.Log.e("PendingSmsWorker",
-                    "Telegram API error", e);
+            android.util.Log.e(
+                    "PendingSmsWorker",
+                    "Telegram API error",
+                    e
+            );
             return false;
+
         } finally {
-            if (connection != null) connection.disconnect();
+            if (connection != null) {
+                connection.disconnect();
+            }
         }
     }
 }
