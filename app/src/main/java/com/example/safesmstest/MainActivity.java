@@ -653,21 +653,3 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
-) {
-            fileChooserCallback.onReceiveValue(null);
-            fileChooserCallback = null;
-        }
-
-        if (webView != null) {
-            ViewParent parent = webView.getParent();
-            if (parent instanceof ViewGroup) {
-                ((ViewGroup) parent).removeView(webView);
-            }
-            webView.stopLoading();
-            webView.destroy();
-            webView = null;
-        }
-
-        super.onDestroy();
-    }
-}
