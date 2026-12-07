@@ -347,6 +347,7 @@ public class MainActivity extends Activity {
     // DASHBOARD
 
     private void showDashboard() {
+                  PendingSmsRecovery.enqueue(this);  
         if (webView != null) {
             ViewParent parent = webView.getParent();
             if (parent instanceof ViewGroup) {
